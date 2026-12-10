@@ -47,6 +47,7 @@ final readonly class Order
         public ?int $manualShare = null,
         /** @var list<int> */
         public array $extraPresetIds = [],
+        public ?OrderLanguages $languages = null,
     ) {}
 
     /**

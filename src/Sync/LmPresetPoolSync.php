@@ -9,6 +9,7 @@ use Enthusiast\OrderPool\Redis\KeySchema;
 use Enthusiast\OrderPool\Schedule\AvailabilitySchedule;
 use Enthusiast\OrderPool\Schedule\OrderAvailabilityNormalizer;
 use Enthusiast\OrderPool\ValueObject\Order;
+use Enthusiast\OrderPool\ValueObject\OrderLanguages;
 use Enthusiast\OrderPool\ValueObject\OrderSoldSnapshot;
 use Enthusiast\OrderPool\Enum\PaymentModel;
 use Enthusiast\WorkerTemplate\RedisClientInterface;
@@ -55,6 +56,7 @@ final readonly class LmPresetPoolSync
                 o.date,
                 o.fill_first,
                 o.manual_share,
+                o.languages,
                 o.availability_schedule AS order_schedule,
                 u.availability_schedule AS user_schedule,
                 COALESCE(o.price, p.price) AS price,
@@ -318,6 +320,7 @@ final readonly class LmPresetPoolSync
             fillFirst: filter_var($row['fill_first'] ?? false, FILTER_VALIDATE_BOOLEAN),
             manualShare: $row['manual_share'] !== null ? (int) $row['manual_share'] : null,
             extraPresetIds: array_map('intval', json_decode((string) ($row['extra_preset_ids'] ?? '[]'), true) ?: []),
+            languages: OrderLanguages::fromJson($row['languages'] ?? null),
         );
     }
 }

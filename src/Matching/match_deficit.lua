@@ -12,6 +12,8 @@ local excluded_connections = {}
 for pair in string.gmatch(ARGV[9] or '', '[^,]+') do
     excluded_connections[pair] = true
 end
+local lead_country = ARGV[10] or ''
+local lead_language = ARGV[11] or ''
 local preset_id = string.match(pool_key, 'preset:(%d+):orders_pool') or ''
 local history_key = key_prefix .. 'preset:' .. preset_id .. ':history'
 -- Ephemeral exclusive platform (e.g. "lm"); empty = no filter. Set by API with TTL.
@@ -159,6 +161,13 @@ local function effective_capacity(capacity_str, sold)
     return limit - sold
 end
 
+local function takes_language(languages)
+    if not languages or not string.find(languages, ',' .. lead_country .. ',', 1, true) then
+        return true
+    end
+    return string.find(languages, ',' .. lead_country .. ':' .. lead_language .. ',', 1, true) ~= nil
+end
+
 local function try_candidate(orderId)
     local d = redis.call(
         'HMGET',
@@ -173,7 +182,8 @@ local function try_candidate(orderId)
         'has_daily_limit',
         'payment_model',
         'fill_first',
-        'manual_share'
+        'manual_share',
+        'languages'
     )
 
     local kind = d[1]
@@ -201,6 +211,10 @@ local function try_candidate(orderId)
     end
 
     if force_platform ~= '' and tostring(kind) ~= force_platform then
+        return nil
+    end
+
+    if not takes_language(d[12]) then
         return nil
     end
 
