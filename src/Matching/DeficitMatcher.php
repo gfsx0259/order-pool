@@ -8,6 +8,7 @@ use DateMalformedStringException;
 use Enthusiast\OrderPool\Clock\Clock;
 use Enthusiast\OrderPool\Enum\PaymentModel;
 use Enthusiast\OrderPool\Redis\KeySchema;
+use Enthusiast\OrderPool\ValueObject\OrderLanguages;
 use Enthusiast\WorkerTemplate\RedisClientInterface;
 use RuntimeException;
 
@@ -43,6 +44,7 @@ final class DeficitMatcher
      * When $forcePartnerId is set, Lua keeps only orders of that partner.
      * LM orders of $excludedConnections are skipped (resale after a refusal).
      * A connection is "partnerId:paymentModel", one per partner and model.
+     * An order limited to languages in $leadCountry is skipped when $leadLanguage is not one of them.
      *
      * @param list<string> $excludedConnections
      * @return array<int, string>|null|string
@@ -55,22 +57,24 @@ final class DeficitMatcher
         ?PaymentModel $forcePaymentModel = null,
         ?string $forcePartnerId = null,
         array $excludedConnections = [],
+        string $leadCountry = '',
+        string $leadLanguage = '',
     ): array|string|null {
         if ($forcePaymentModel !== null) {
-            return $this->matchForPaymentModel($presetId, $dryRun, $forcePaymentModel, $forcePartnerId, $excludedConnections);
+            return $this->matchForPaymentModel($presetId, $dryRun, $forcePaymentModel, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage);
         }
 
         [$primary, $secondary] = $preferCpl
             ? [PaymentModel::CPL, PaymentModel::CPA]
             : [PaymentModel::CPA, PaymentModel::CPL];
 
-        $primaryResult = $this->matchForPaymentModel($presetId, $dryRun, $primary, $forcePartnerId, $excludedConnections);
+        $primaryResult = $this->matchForPaymentModel($presetId, $dryRun, $primary, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage);
 
         if (is_array($primaryResult)) {
             return $primaryResult;
         }
 
-        $secondaryResult = $this->matchForPaymentModel($presetId, $dryRun, $secondary, $forcePartnerId, $excludedConnections);
+        $secondaryResult = $this->matchForPaymentModel($presetId, $dryRun, $secondary, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage);
 
         if (is_array($secondaryResult)) {
             return $secondaryResult;
@@ -94,6 +98,8 @@ final class DeficitMatcher
         PaymentModel $paymentModel,
         ?string $forcePartnerId = null,
         array $excludedConnections = [],
+        string $leadCountry = '',
+        string $leadLanguage = '',
     ): array|string|null {
         $utc = $this->clock->now();
         $utcTs = (int) $utc->format('U');
@@ -114,6 +120,8 @@ final class DeficitMatcher
                 $dryRun ? '1' : '0',
                 $forcePartnerId ?? '',
                 implode(',', $excludedConnections),
+                OrderLanguages::country($leadCountry),
+                OrderLanguages::language($leadLanguage),
             ],
             1,
         );

@@ -44,6 +44,7 @@ final readonly class OrderSync
             'payment_model' => $order->paymentModel->value,
             'fill_first' => $order->fillFirst ? '1' : '0',
             'manual_share' => $order->manualShare !== null ? (string) $order->manualShare : '',
+            'languages' => $order->languages?->toPool() ?? '',
         ];
 
         $this->redis->multi(\Redis::PIPELINE);
