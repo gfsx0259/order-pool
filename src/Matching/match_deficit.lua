@@ -14,6 +14,7 @@ for pair in string.gmatch(ARGV[9] or '', '[^,]+') do
 end
 local lead_country = ARGV[10] or ''
 local lead_language = ARGV[11] or ''
+local equal_shares = ARGV[12] == '1'
 local preset_id = string.match(pool_key, 'preset:(%d+):orders_pool') or ''
 local history_key = key_prefix .. 'preset:' .. preset_id .. ':history'
 -- Ephemeral exclusive platform (e.g. "lm"); empty = no filter. Set by API with TTL.
@@ -248,7 +249,7 @@ local function try_candidate(orderId)
         payment_model = payment_model,
         sold = sold,
         cap = cap,
-        weight = weight,
+        weight = equal_shares and 1.0 or weight,
         fill_first = fill_first == '1',
         manual_share = (manual_share ~= nil and manual_share > 0) and manual_share or nil,
     }

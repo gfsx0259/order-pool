@@ -59,22 +59,23 @@ final class DeficitMatcher
         array $excludedConnections = [],
         string $leadCountry = '',
         string $leadLanguage = '',
+        bool $equalShares = false,
     ): array|string|null {
         if ($forcePaymentModel !== null) {
-            return $this->matchForPaymentModel($presetId, $dryRun, $forcePaymentModel, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage);
+            return $this->matchForPaymentModel($presetId, $dryRun, $forcePaymentModel, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage, $equalShares);
         }
 
         [$primary, $secondary] = $preferCpl
             ? [PaymentModel::CPL, PaymentModel::CPA]
             : [PaymentModel::CPA, PaymentModel::CPL];
 
-        $primaryResult = $this->matchForPaymentModel($presetId, $dryRun, $primary, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage);
+        $primaryResult = $this->matchForPaymentModel($presetId, $dryRun, $primary, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage, $equalShares);
 
         if (is_array($primaryResult)) {
             return $primaryResult;
         }
 
-        $secondaryResult = $this->matchForPaymentModel($presetId, $dryRun, $secondary, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage);
+        $secondaryResult = $this->matchForPaymentModel($presetId, $dryRun, $secondary, $forcePartnerId, $excludedConnections, $leadCountry, $leadLanguage, $equalShares);
 
         if (is_array($secondaryResult)) {
             return $secondaryResult;
@@ -100,6 +101,7 @@ final class DeficitMatcher
         array $excludedConnections = [],
         string $leadCountry = '',
         string $leadLanguage = '',
+        bool $equalShares = false,
     ): array|string|null {
         $utc = $this->clock->now();
         $utcTs = (int) $utc->format('U');
@@ -122,6 +124,7 @@ final class DeficitMatcher
                 implode(',', $excludedConnections),
                 OrderLanguages::country($leadCountry),
                 OrderLanguages::language($leadLanguage),
+                $equalShares ? '1' : '0',
             ],
             1,
         );
